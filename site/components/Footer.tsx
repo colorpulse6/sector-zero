@@ -17,6 +17,7 @@ export default function Footer() {
           <p>A signal from the edge of known space.</p>
         </div>
         <div className="footer-credits">
+          <a href={withBasePath("/copyright.html")}>© 2026 Nichalas Barnes · Copyright and licensing</a>
           <a
             href="https://github.com/colorpulse6/sector-zero"
             target="_blank"
