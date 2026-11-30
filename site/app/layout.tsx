@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
-import { MARKETING_SITE_URL } from "@/lib/seo";
+import { siteUrl } from "@/lib/siteUrls";
 import "./globals.css";
 
 const inter = localFont({
@@ -19,7 +19,7 @@ const orbitron = localFont({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL(`${MARKETING_SITE_URL}/`),
+  metadataBase: new URL(siteUrl()),
   title: "Sector Zero",
   authors: [{ name: "Nic Barnes", url: "https://nichalasbarnes.com/" }],
   creator: "Nic Barnes",

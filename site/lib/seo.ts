@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { MARKETING_SITE_URL, siteUrl } from "@/lib/siteUrls";
 
-export { GAME_URL, MARKETING_SITE_URL } from "@/lib/siteUrls";
 export const SHARE_IMAGE_URL = `${MARKETING_SITE_URL}/images/sector-zero-share.jpg`;
 export const SHARE_IMAGE_ALT =
   "Sector Zero: Answer the Signal. A starship flies above a planet.";
@@ -29,6 +28,7 @@ export function pageMetadata({
     description,
     alternates: {
       canonical,
+      types: { "application/rss+xml": siteUrl("/news/") + "feed.xml" },
     },
     openGraph: {
       type,

@@ -18,6 +18,8 @@ export default function Footer() {
         </div>
         <div className="footer-credits">
           <a href={withBasePath("/copyright.html")}>© 2026 Nichalas Barnes · Copyright and licensing</a>
+          <a href={withBasePath("/news/feed.xml")}>News RSS feed</a>
+          <a href={withBasePath("/sitemap.xml")}>Sitemap</a>
           <a
             href="https://github.com/colorpulse6/sector-zero"
             target="_blank"
