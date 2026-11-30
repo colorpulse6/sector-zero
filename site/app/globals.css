@@ -459,7 +459,13 @@ figcaption {
   letter-spacing: -0.025em;
   font-weight: 600;
 }
-.news-item:hover :is(h2, h3) {
+.news-copy :is(h2, h3) a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.news-item:hover :is(h2, h3),
+.news-item:focus-within :is(h2, h3) {
   color: var(--color-cyan-accent);
 }
 .news-copy p {
@@ -588,7 +594,7 @@ figcaption {
 .reading-copy p {
   margin-bottom: 22px;
 }
-.reading-copy a:not(.text-link) {
+.reading-copy p a:not(.text-link) {
   color: var(--color-cyan-accent);
   text-decoration: underline;
   text-underline-offset: 5px;

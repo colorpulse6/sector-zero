@@ -11,13 +11,8 @@ export default function NewsItem({
   headingLevel?: "h2" | "h3";
 }) {
   const Heading = headingLevel;
-  const headingId = `${post.slug}-title`;
   return (
-    <Link
-      href={`/news/${post.slug}/`}
-      className="news-item"
-      aria-labelledby={headingId}
-    >
+    <article className="news-item">
       <div className="news-preview">
         <Image
           src={withBasePath(post.heroImage)}
@@ -32,12 +27,14 @@ export default function NewsItem({
           <span>{post.tag}</span>
           <time dateTime={post.date}>{post.date}</time>
         </div>
-        <Heading id={headingId}>{post.title}</Heading>
+        <Heading>
+          <Link href={`/news/${post.slug}/`}>{post.title}</Link>
+        </Heading>
         <p>{post.summary}</p>
       </div>
       <span className="news-arrow" aria-hidden="true">
         ↗
       </span>
-    </Link>
+    </article>
   );
 }

@@ -17,7 +17,7 @@ export default function Nav() {
     <header className="site-header">
       <nav aria-label="Main navigation" className="site-nav page-grid">
         <Link href="/" className="wordmark" aria-label="Sector Zero home">
-          <span>SECTOR</span>
+          <span>SECTOR</span>{" "}
           <span>ZERO</span>
         </Link>
         <div className="nav-links">

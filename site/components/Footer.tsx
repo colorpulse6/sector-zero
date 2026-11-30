@@ -11,7 +11,7 @@ export default function Footer() {
             className="wordmark footer-wordmark"
             aria-label="Sector Zero home"
           >
-            <span>SECTOR</span>
+            <span>SECTOR</span>{" "}
             <span>ZERO</span>
           </Link>
           <p>A signal from the edge of known space.</p>
