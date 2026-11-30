@@ -5,7 +5,9 @@
 // identifier would declare a different person on each site and leave search
 // engines with several near-duplicate entities instead of one.
 
-export const SITE_URL = "https://colorpulse6.github.io/sector-zero";
+import { GAME_URL, MARKETING_SITE_URL } from "@/lib/siteUrls";
+
+export const SITE_URL = MARKETING_SITE_URL;
 export const CREATOR_ID = "https://nichalasbarnes.com/#person";
 
 export const CREATOR = {
@@ -26,6 +28,11 @@ export const VIDEO_GAME_JSON_LD = {
   "@id": `${SITE_URL}/#game`,
   name: "Sector Zero",
   url: `${SITE_URL}/`,
+  mainEntityOfPage: `${SITE_URL}/`,
+  potentialAction: {
+    "@type": "PlayAction",
+    target: GAME_URL,
+  },
   description:
     "Explore a persistent frontier in your browser. Travel between worlds, develop colonies, and take on space combat, turret defense and first-person missions.",
   genre: ["Space adventure", "Space shooter"],

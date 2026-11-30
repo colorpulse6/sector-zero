@@ -34,6 +34,7 @@ export default function Footer() {
             <img
               src={withBasePath("/nb-mark.png")}
               alt=""
+              aria-hidden="true"
               width={24}
               height={24}
               loading="lazy"

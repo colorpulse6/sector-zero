@@ -2,6 +2,14 @@ import Image from "next/image";
 import HudSection from "@/components/HudSection";
 import CtaButton from "@/components/CtaButton";
 import { withBasePath } from "@/lib/basePath";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Ashfall Colony",
+  description:
+    "See how Sector Zero's first frontier settlement grows through power, housing, food, water, salvage, and returning expeditions.",
+  path: "/coming-soon/",
+});
 
 const colonyFeatures = [
   {
@@ -27,7 +35,7 @@ export default function ComingSoonPage() {
       <section className="page-hero colony-hero" aria-labelledby="colony-title">
         <Image
           src={withBasePath("/images/backgrounds/colony-bg.png")}
-          alt=""
+          alt="Illustrative view of a settlement on Ashfall"
           fill
           priority
           sizes="100vw"
@@ -61,9 +69,14 @@ export default function ComingSoonPage() {
             </div>
           ))}
         </div>
-        <CtaButton href="/news/rpg-exploration/" secondary>
-          Read the exploration briefing
-        </CtaButton>
+        <div className="flex flex-wrap gap-3">
+          <CtaButton href="/guides/ashfall/" secondary>
+            Read the Ashfall guide
+          </CtaButton>
+          <CtaButton href="/news/rpg-exploration/" secondary>
+            Read the exploration briefing
+          </CtaButton>
+        </div>
       </HudSection>
       <HudSection
         label="On the horizon · Planned features"

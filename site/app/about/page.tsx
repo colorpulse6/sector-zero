@@ -4,6 +4,14 @@ import { withBasePath } from "@/lib/basePath";
 import HudSection from "@/components/HudSection";
 import ModeCard from "@/components/ModeCard";
 import CtaButton from "@/components/CtaButton";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "About the Frontier",
+  description:
+    "Learn the story of Sector Zero, the UEC Vanguard, the Kepler Exodus, and the persistent frontier beyond the original campaign.",
+  path: "/about/",
+});
 
 export default function AboutPage() {
   return (
@@ -11,7 +19,7 @@ export default function AboutPage() {
       <section className="page-hero" aria-labelledby="about-title">
         <Image
           src={withBasePath("/images/backgrounds/sector-zero-key-art.webp")}
-          alt=""
+          alt="Illustrative key art of a starship flying above a planet in Sector Zero"
           fill
           priority
           sizes="100vw"

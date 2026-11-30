@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getPostBySlug, getAllSlugs } from "@/lib/posts";
 import { mdxComponents } from "@/components/mdx-components";
 import { withBasePath } from "@/lib/basePath";
+import { pageMetadata } from "@/lib/seo";
 
 export function generateStaticParams() {
   return getAllSlugs().map((slug) => ({ slug }));
@@ -12,6 +13,23 @@ export function generateStaticParams() {
 
 interface PostPageProps {
   params: Promise<{ slug: string }>;
+}
+
+export async function generateMetadata({ params }: PostPageProps) {
+  const { slug } = await params;
+  const post = getPostBySlug(slug);
+
+  if (!post) {
+    return {};
+  }
+
+  return pageMetadata({
+    title: post.title,
+    description: post.summary,
+    path: `/news/${post.slug}/`,
+    type: "article",
+    publishedTime: post.date,
+  });
 }
 
 export default async function PostPage({ params }: PostPageProps) {
@@ -36,7 +54,7 @@ export default async function PostPage({ params }: PostPageProps) {
         <figure className="article-hero">
           <Image
             src={withBasePath(post.heroImage)}
-            alt={`Gameplay capture for ${post.title}`}
+            alt={post.heroAlt}
             width={470}
             height={805}
             priority

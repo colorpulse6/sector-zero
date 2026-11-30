@@ -11,6 +11,7 @@ export interface PostFrontmatter {
   tag: string;
   summary: string;
   heroImage: string;
+  heroAlt: string;
 }
 
 export interface PostMeta extends PostFrontmatter {
@@ -36,6 +37,7 @@ export function getAllPosts(): PostMeta[] {
       tag: frontmatter.tag as string,
       summary: frontmatter.summary as string,
       heroImage: frontmatter.heroImage as string,
+      heroAlt: frontmatter.heroAlt as string,
       content,
     };
   });

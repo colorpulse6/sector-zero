@@ -1,5 +1,13 @@
 import { getAllPosts } from "@/lib/posts";
 import NewsItem from "@/components/NewsItem";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata({
+  title: "Development News",
+  description:
+    "Read Sector Zero development updates, feature briefings, and dispatches from the UEC Vanguard.",
+  path: "/news/",
+});
 
 export default function NewsPage() {
   const posts = getAllPosts();

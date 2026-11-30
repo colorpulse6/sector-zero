@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
 import localFont from "next/font/local";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
-import { serializeJsonLd, VIDEO_GAME_JSON_LD } from "@/lib/structuredData";
+import { MARKETING_SITE_URL } from "@/lib/seo";
 import "./globals.css";
 
-const inter = Inter({
+const inter = localFont({
+  src: "./fonts/InterLatin.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
+  weight: "100 900",
+  display: "swap",
 });
 
 const orbitron = localFont({
@@ -18,9 +19,8 @@ const orbitron = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Sector Zero — Answer the signal",
-  description:
-    "Explore a persistent frontier in your browser. Travel between worlds, develop colonies, and take on space combat, turret defense and first-person missions.",
+  metadataBase: new URL(`${MARKETING_SITE_URL}/`),
+  title: "Sector Zero",
   authors: [{ name: "Nic Barnes", url: "https://nichalasbarnes.com/" }],
   creator: "Nic Barnes",
 };
@@ -32,14 +32,6 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark">
-      <head>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: serializeJsonLd(VIDEO_GAME_JSON_LD),
-          }}
-        />
-      </head>
       <body className={`${inter.variable} ${orbitron.variable} antialiased`}>
         <div className="min-h-screen flex flex-col">
           <a href="#main-content" className="skip-link">

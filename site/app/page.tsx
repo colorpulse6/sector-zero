@@ -6,16 +6,30 @@ import HudSection from "@/components/HudSection";
 import ModeCard from "@/components/ModeCard";
 import NewsItem from "@/components/NewsItem";
 import CtaButton from "@/components/CtaButton";
+import { pageMetadata } from "@/lib/seo";
+import { serializeJsonLd, VIDEO_GAME_JSON_LD } from "@/lib/structuredData";
+
+export const metadata = pageMetadata({
+  title: "Browser Space Adventure",
+  description:
+    "Explore a persistent frontier in Sector Zero. Travel between worlds, build colonies, and face space combat and first-person missions in your browser.",
+});
 
 export default function Home() {
   const recentPosts = getAllPosts().slice(0, 3);
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: serializeJsonLd(VIDEO_GAME_JSON_LD),
+        }}
+      />
       <section className="home-hero" aria-labelledby="hero-title">
         <Image
           src={withBasePath("/images/backgrounds/sector-zero-key-art.webp")}
-          alt=""
+          alt="Illustrative key art of a starship flying above a planet in Sector Zero"
           fill
           priority
           sizes="100vw"
