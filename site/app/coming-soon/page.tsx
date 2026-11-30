@@ -1,6 +1,7 @@
 import Image from "next/image";
 import HudSection from "@/components/HudSection";
 import CtaButton from "@/components/CtaButton";
+import { GAME_URL } from "@/lib/siteUrls";
 import { withBasePath } from "@/lib/basePath";
 import { pageMetadata } from "@/lib/seo";
 
@@ -34,7 +35,7 @@ export default function ComingSoonPage() {
     <>
       <section className="page-hero colony-hero" aria-labelledby="colony-title">
         <Image
-          src={withBasePath("/images/backgrounds/colony-bg.png")}
+          src={withBasePath("/images/backgrounds/colony-bg.webp")}
           alt="Illustrative view of a settlement on Ashfall"
           fill
           priority
@@ -53,7 +54,7 @@ export default function ComingSoonPage() {
             Start with Ashfall. Give one settlement a purpose, improve it,
             and return to see what your work has changed.
           </p>
-          <CtaButton href="https://colorpulse6.github.io/sector-zero/" external>
+          <CtaButton href={GAME_URL} external>
             Play in browser
           </CtaButton>
         </div>
@@ -86,7 +87,7 @@ export default function ComingSoonPage() {
         <div className="future-grid">
           <figure>
             <Image
-              src={withBasePath("/images/colony/outpost.png")}
+              src={withBasePath("/images/colony/outpost.webp")}
               alt="Concept illustration of an outpost on an alien planet"
               width={1536}
               height={1024}

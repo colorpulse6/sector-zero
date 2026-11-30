@@ -6,6 +6,7 @@ import { getPostBySlug, getAllSlugs } from "@/lib/posts";
 import { mdxComponents } from "@/components/mdx-components";
 import { withBasePath } from "@/lib/basePath";
 import { pageMetadata } from "@/lib/seo";
+import { articleJsonLd, serializeJsonLd } from "@/lib/structuredData";
 
 export function generateStaticParams() {
   return getAllSlugs().map((slug) => ({ slug }));
@@ -39,6 +40,10 @@ export default async function PostPage({ params }: PostPageProps) {
 
   return (
     <article className="article-page page-grid">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd(post)) }}
+      />
       <Link href="/news/" className="text-link">
         ← All transmissions
       </Link>

@@ -1,5 +1,6 @@
 "use client";
 
+import { GAME_URL } from "@/lib/siteUrls";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -35,7 +36,7 @@ export default function Nav() {
           ))}
         </div>
         <a
-          href="https://colorpulse6.github.io/sector-zero/"
+          href={GAME_URL}
           className="cta-button nav-play"
         >
           Play now <span aria-hidden="true">↗</span>

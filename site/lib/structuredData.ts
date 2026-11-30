@@ -5,9 +5,9 @@
 // identifier would declare a different person on each site and leave search
 // engines with several near-duplicate entities instead of one.
 
-import { GAME_URL, MARKETING_SITE_URL } from "@/lib/siteUrls";
+import type { PostFrontmatter } from "@/lib/posts";
+import { GAME_URL, MARKETING_SITE_URL, siteUrl } from "@/lib/siteUrls";
 
-export const SITE_URL = MARKETING_SITE_URL;
 export const CREATOR_ID = "https://nichalasbarnes.com/#person";
 
 export const CREATOR = {
@@ -25,10 +25,10 @@ export const CREATOR = {
 export const VIDEO_GAME_JSON_LD = {
   "@context": "https://schema.org",
   "@type": "VideoGame",
-  "@id": `${SITE_URL}/#game`,
+  "@id": `${siteUrl()}#game`,
   name: "Sector Zero",
-  url: `${SITE_URL}/`,
-  mainEntityOfPage: `${SITE_URL}/`,
+  url: siteUrl(),
+  mainEntityOfPage: siteUrl(),
   potentialAction: {
     "@type": "PlayAction",
     target: GAME_URL,
@@ -47,6 +47,23 @@ export const VIDEO_GAME_JSON_LD = {
     priceCurrency: "USD",
   },
 } as const;
+
+export function articleJsonLd(post: PostFrontmatter) {
+  const url = siteUrl(`/news/${post.slug}/`);
+  return {
+    "@context": "https://schema.org",
+    "@type": "BlogPosting",
+    "@id": `${url}#article`,
+    url,
+    mainEntityOfPage: url,
+    headline: post.title,
+    description: post.summary,
+    datePublished: post.date,
+    image: `${MARKETING_SITE_URL}${post.heroImage}`,
+    isPartOf: { "@type": "Blog", name: "Sector Zero development news", url: siteUrl("/news/") },
+    about: { "@id": VIDEO_GAME_JSON_LD["@id"] },
+  };
+}
 
 export function serializeJsonLd(value: unknown) {
   return JSON.stringify(value).replace(/</g, "\\u003c");

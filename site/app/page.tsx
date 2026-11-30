@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { getAllPosts } from "@/lib/posts";
 import { GAME_MODES } from "@/data/modes";
+import { GAME_URL } from "@/lib/siteUrls";
 import { withBasePath } from "@/lib/basePath";
 import HudSection from "@/components/HudSection";
 import ModeCard from "@/components/ModeCard";
@@ -45,7 +46,7 @@ export default function Home() {
           <p className="hero-premise">
             Chart a course. Walk the frontier. Build a foothold and face the Hollow.
           </p>
-          <CtaButton href="https://colorpulse6.github.io/sector-zero/" external>
+          <CtaButton href={GAME_URL} external>
             Play in browser
           </CtaButton>
           <a href="#gameplay" className="text-link hero-explore">
@@ -102,7 +103,7 @@ export default function Home() {
           </div>
           <figure className="exploration-preview">
             <Image
-              src={withBasePath("/images/modes/cockpit.png")}
+              src={withBasePath("/images/modes/cockpit.webp")}
               alt="Gameplay capture of the UEC Vanguard bridge, with mission board, star map, and armory"
               width={470}
               height={805}
@@ -131,7 +132,7 @@ export default function Home() {
             <p className="eyebrow">The signal is still calling</p>
             <h2>Your next mission awaits.</h2>
           </div>
-          <CtaButton href="https://colorpulse6.github.io/sector-zero/" external>
+          <CtaButton href={GAME_URL} external>
             Play in browser
           </CtaButton>
         </div>

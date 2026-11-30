@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { GAME_MODES } from "@/data/modes";
+import { GAME_URL } from "@/lib/siteUrls";
 import { withBasePath } from "@/lib/basePath";
 import HudSection from "@/components/HudSection";
 import ModeCard from "@/components/ModeCard";
@@ -90,7 +91,7 @@ export default function AboutPage() {
               </div>
             </dl>
             <CtaButton
-              href="https://colorpulse6.github.io/sector-zero/"
+              href={GAME_URL}
               external
             >
               Begin your mission

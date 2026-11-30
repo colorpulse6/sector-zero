@@ -1,265 +1,258 @@
-"""Black-box SEO checks for the static Sector Zero marketing export.
+"""Verify the static marketing export with Python's standard library. Run after next build."""
 
-Run after ``yarn build`` from ``site/``.  The test reads only ``out/`` so it
-checks the HTML and assets that GitHub Pages will receive, including all MDX
-articles discovered through the generated sitemap.
-"""
-
-from __future__ import annotations
-
+import json
 import os
 import unittest
+from collections import defaultdict
+from datetime import date
+from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import urlparse
-import xml.etree.ElementTree as ET
+from urllib.parse import unquote, urljoin, urlsplit
+from urllib.robotparser import RobotFileParser
+from xml.etree import ElementTree
 
 
-PRODUCTION_ORIGIN = "https://colorpulse6.github.io"
-PRODUCTION_MOUNT = "/sector-zero/site"
-GAME_URL = "https://colorpulse6.github.io/sector-zero/"
+PUBLIC = "https://colorpulse6.github.io/sector-zero/site/"
+GAME = "https://colorpulse6.github.io/sector-zero/"
+LOCAL = "https://preview.invalid"
+SITEMAP_TAG = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 
 
-class DocumentParser(HTMLParser):
-    """Capture the small SEO-oriented subset of a static page."""
-
-    def __init__(self) -> None:
+class Page(HTMLParser):
+    def __init__(self, path):
         super().__init__()
-        self.meta: list[dict[str, str]] = []
-        self.links: list[dict[str, str]] = []
-        self.images: list[dict[str, str]] = []
-        self.json_ld: list[str] = []
-        self.title_parts: list[str] = []
-        self.title_count = 0
-        self.title_in_head = False
-        self._in_head = False
-        self._in_title = False
-        self._in_json_ld = False
-        self._json_ld_parts: list[str] = []
+        self.title = []
+        self.h1 = []
+        self.schemas = []
+        self.meta = defaultdict(list)
+        self.links = defaultdict(list)
+        self.anchors = []
+        self.images = []
+        self.scripts = []
+        self.ids = set()
+        self.dates = []
+        self.in_head = False
+        self.capture = None
+        self.feed(path.read_text(encoding="utf-8"))
+        self.close()
 
-    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
-        attributes = {key.lower(): value or "" for key, value in attrs}
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if "id" in a:
+            self.ids.add(a["id"])
         if tag == "head":
-            self._in_head = True
-        elif tag == "title":
-            self._in_title = True
-            self.title_count += 1
-            self.title_in_head = self._in_head
-        elif tag == "meta":
-            attributes["_in_head"] = str(self._in_head).lower()
-            self.meta.append(attributes)
-        elif tag == "link":
-            attributes["_in_head"] = str(self._in_head).lower()
-            self.links.append(attributes)
+            self.in_head = True
+        elif tag == "title" and self.in_head:
+            self.capture = ("title", self.title, [])
+        elif tag == "h1":
+            self.capture = ("h1", self.h1, [])
+        elif tag == "script" and a.get("type") == "application/ld+json":
+            self.capture = ("script", self.schemas, [])
+        elif tag == "script" and a.get("src"):
+            self.scripts.append(a["src"])
+        elif tag == "meta" and self.in_head:
+            self.meta[a.get("property") or a.get("name")].append(a.get("content", ""))
+        elif tag == "link" and self.in_head:
+            for rel in a.get("rel", "").split():
+                self.links[rel].append(a)
+        elif tag == "a":
+            self.anchors.append(a.get("href", ""))
         elif tag == "img":
-            self.images.append(attributes)
-        elif tag == "script" and attributes.get("type") == "application/ld+json":
-            self._in_json_ld = True
-            self._json_ld_parts = []
+            self.images.append(a)
+        elif tag == "time" and "datetime" in a:
+            self.dates.append(a["datetime"])
 
-    def handle_data(self, data: str) -> None:
-        if self._in_title:
-            self.title_parts.append(data)
-        if self._in_json_ld:
-            self._json_ld_parts.append(data)
+    def handle_data(self, data):
+        if self.capture:
+            self.capture[2].append(data)
 
-    def handle_endtag(self, tag: str) -> None:
+    def handle_endtag(self, tag):
         if tag == "head":
-            self._in_head = False
-        elif tag == "title":
-            self._in_title = False
-        if tag == "script" and self._in_json_ld:
-            self.json_ld.append("".join(self._json_ld_parts))
-            self._in_json_ld = False
+            self.in_head = False
+        if self.capture and tag == self.capture[0]:
+            _, target, parts = self.capture
+            target.append("".join(parts).strip())
+            self.capture = None
 
 
-def export_root() -> Path:
-    configured = os.environ.get("SITE_SEO_EXPORT_ROOT")
-    root = Path(configured) if configured else Path(__file__).resolve().parents[1] / "out"
-    if not root.is_dir():
-        raise AssertionError(f"Static export not found at {root}. Run yarn build first.")
-    return root.resolve()
+def jpeg_size(path):
+    """Read the dimensions of a baseline or progressive share JPEG."""
+    with path.open("rb") as image:
+        if image.read(2) != b"\xff\xd8":
+            raise ValueError(f"Invalid JPEG signature in {path}")
+        while image.read(1) == b"\xff":
+            marker = image.read(1)
+            length = int.from_bytes(image.read(2), "big")
+            if length < 2:
+                break
+            if marker in (b"\xc0", b"\xc2"):
+                frame = image.read(5)
+                return int.from_bytes(frame[3:5], "big"), int.from_bytes(frame[1:3], "big")
+            image.seek(length - 2, 1)
+    raise ValueError(f"No supported JPEG frame in {path}")
 
 
-def route_from_url(url: str) -> str:
-    parsed = urlparse(url)
-    if parsed.scheme != "https" or parsed.netloc != "colorpulse6.github.io":
-        raise AssertionError(f"Sitemap contains a non-production URL: {url}")
-    if not parsed.path.startswith(f"{PRODUCTION_MOUNT}/"):
-        raise AssertionError(f"Sitemap URL is outside the marketing mount: {url}")
-    return parsed.path.removeprefix(PRODUCTION_MOUNT).strip("/")
-
-
-def html_path(root: Path, route: str) -> Path:
-    return root / route / "index.html" if route else root / "index.html"
-
-
-def jpeg_size(path: Path) -> tuple[int, int]:
-    """Read JPEG dimensions without Pillow or an image-processing dependency."""
-    data = path.read_bytes()
-    if not data.startswith(b"\xff\xd8"):
-        raise AssertionError(f"Share image is not a JPEG: {path}")
-    offset = 2
-    while offset < len(data):
-        if data[offset] != 0xFF:
-            offset += 1
-            continue
-        marker = data[offset + 1]
-        offset += 2
-        if marker in {0xD8, 0xD9}:
-            continue
-        length = int.from_bytes(data[offset:offset + 2], "big")
-        if marker in {0xC0, 0xC1, 0xC2, 0xC3, 0xC5, 0xC6, 0xC7, 0xC9, 0xCA, 0xCB, 0xCD, 0xCE, 0xCF}:
-            return (
-                int.from_bytes(data[offset + 5:offset + 7], "big"),
-                int.from_bytes(data[offset + 3:offset + 5], "big"),
-            )
-        offset += length
-    raise AssertionError(f"No JPEG frame header found in {path}")
-
-
-def metadata_values(document: DocumentParser, attribute: str, name: str) -> list[dict[str, str]]:
-    return [
-        tag for tag in document.meta
-        if tag.get(attribute, "").lower() == name.lower()
-    ]
-
-
-def one_metadata_value(document: DocumentParser, attribute: str, name: str) -> str:
-    tags = metadata_values(document, attribute, name)
-    if len(tags) != 1:
-        raise AssertionError(f"Expected exactly one {attribute}={name} tag, found {len(tags)}")
-    if tags[0].get("_in_head") != "true":
-        raise AssertionError(f"{attribute}={name} must be in the head")
-    return normalize_text(tags[0].get("content", ""))
-
-
-def normalize_text(value: str) -> str:
-    return " ".join(value.split())
-
-
-class StaticExportSeoTests(unittest.TestCase):
+class StaticExportTests(unittest.TestCase):
     @classmethod
-    def setUpClass(cls) -> None:
-        cls.root = export_root()
-        cls.robots = (cls.root / "robots.txt").read_text(encoding="utf-8")
-        sitemap_path = cls.root / "sitemap.xml"
-        cls.sitemap = ET.fromstring(sitemap_path.read_text(encoding="utf-8"))
-        cls.urls = [element.text for element in cls.sitemap.iter() if element.tag.endswith("loc")]
-        if any(url is None for url in cls.urls):
-            raise AssertionError("Sitemap contains an empty location")
-        cls.routes = [route_from_url(url) for url in cls.urls]
-        cls.exported_routes = sorted(
-            path.parent.relative_to(cls.root).as_posix()
-            for path in cls.root.rglob("index.html")
-        )
-        cls.exported_routes = ["" if route == "." else route for route in cls.exported_routes]
-        cls.exported_routes = [route for route in cls.exported_routes if route != "404"]
+    def setUpClass(cls):
+        cls.root = Path(os.environ.get("SITE_SEO_EXPORT_ROOT", Path(__file__).resolve().parents[1] / "out"))
+        if not (cls.root / "index.html").is_file():
+            raise AssertionError(f"Build the site first. No static export at {cls.root}")
+        # Inventory the real relative names. An insensitive macOS disk could
+        # otherwise hide a URL that only fails on the Pages host.
+        cls.files = {p.relative_to(cls.root).as_posix() for p in cls.root.rglob("*") if p.is_file()}
+        routes = sorted(p.removesuffix("index.html") for p in cls.files if p.endswith("/index.html") or p == "index.html")
+        cls.pages = {route: Page(cls.root / route / "index.html") for route in routes if route != "404/"}
+        cls.articles = {route for route in cls.pages if route.startswith("news/") and route != "news/"}
+        script = next(src for src in cls.pages[""].scripts if "/_next/" in src)
+        cls.mount = os.environ.get("SITE_EXPORT_MOUNT", script.split("/_next/", 1)[0]).rstrip("/")
+        cls.share_url = PUBLIC + "images/sector-zero-share.jpg"
 
-    def document(self, route: str) -> DocumentParser:
-        path = html_path(self.root, route)
-        self.assertTrue(path.is_file(), f"Sitemap route has no static page: {path}")
-        parser = DocumentParser()
-        parser.feed(path.read_text(encoding="utf-8"))
-        return parser
+    def only(self, values):
+        self.assertEqual(len(values), 1, f"Expected a single value, found {values!r}")
+        return values[0]
 
-    def test_robots_points_crawlers_to_the_site_sitemap(self) -> None:
-        self.assertIn("user-agent: *", self.robots.lower())
-        self.assertIn(f"sitemap: {PRODUCTION_ORIGIN}{PRODUCTION_MOUNT}/sitemap.xml", self.robots.lower())
+    def test_sitemap_and_robots_cover_indexable_html(self):
+        tree = ElementTree.parse(self.root / "sitemap.xml")
+        self.assertEqual(tree.getroot().tag, SITEMAP_TAG + "urlset")
+        locations = [e.text for e in tree.findall(f"{SITEMAP_TAG}url/{SITEMAP_TAG}loc")]
+        self.assertCountEqual(locations, [PUBLIC + route for route in self.pages])
+        self.assertTrue({"", "about/", "news/", "coming-soon/", "guides/ashfall/"} <= self.pages.keys())
+        rules = RobotFileParser()
+        rules.parse((self.root / "robots.txt").read_text().splitlines())
+        self.assertEqual(rules.site_maps(), [PUBLIC + "sitemap.xml"])
+        for url in locations:
+            self.assertTrue(rules.can_fetch("Googlebot", url), url)
 
-    def test_sitemap_covers_the_site_and_discovers_its_articles(self) -> None:
-        self.assertEqual(len(self.urls), len(set(self.urls)), "Sitemap contains duplicate URLs")
-        self.assertGreaterEqual(len(self.urls), 5, "Expected home, sections and at least one article")
-        self.assertEqual(len(self.routes), len(set(self.routes)), "Sitemap contains duplicate routes")
-        for route in ("", "about", "coming-soon", "news"):
-            self.assertIn(route, self.routes)
-        self.assertTrue(any(route.startswith("news/") for route in self.routes), "No news articles discovered")
-
-    def test_sitemap_matches_every_exported_public_page(self) -> None:
-        self.assertEqual(
-            set(self.routes),
-            set(self.exported_routes),
-            "Sitemap must describe every exported index page. Generated 404 documents are not index pages.",
-        )
-
-    def test_every_sitemap_page_has_unique_complete_share_metadata(self) -> None:
-        titles: set[str] = set()
-        descriptions: set[str] = set()
-        share_image = f"{PRODUCTION_ORIGIN}{PRODUCTION_MOUNT}/images/sector-zero-share.jpg"
-
-        for route in self.routes:
+    def test_each_page_has_unique_titles_descriptions_and_self_canonical(self):
+        titles, descriptions = set(), set()
+        for route, page in self.pages.items():
             with self.subTest(route=route):
-                document = self.document(route)
-                title = normalize_text("".join(document.title_parts))
-                description = one_metadata_value(document, "name", "description")
-                canonical_tags = [
-                    link for link in document.links
-                    if link.get("rel", "").lower() == "canonical"
-                ]
-                expected = f"{PRODUCTION_ORIGIN}{PRODUCTION_MOUNT}/" if not route else f"{PRODUCTION_ORIGIN}{PRODUCTION_MOUNT}/{route}/"
-
-                self.assertTrue(title, "Missing title")
-                self.assertEqual(document.title_count, 1, "Expected exactly one title")
-                self.assertTrue(document.title_in_head, "Title must be in the head")
-                self.assertTrue(description, "Missing meta description")
-                self.assertEqual(len(canonical_tags), 1, "Expected exactly one canonical")
-                self.assertEqual(canonical_tags[0].get("_in_head"), "true", "Canonical must be in the head")
-                self.assertEqual(canonical_tags[0].get("href"), expected, "Canonical must be the page's own public URL")
-                self.assertEqual(one_metadata_value(document, "property", "og:url"), expected)
-                self.assertEqual(one_metadata_value(document, "property", "og:title"), title)
-                self.assertEqual(one_metadata_value(document, "property", "og:description"), description)
-                self.assertEqual(one_metadata_value(document, "property", "og:image"), share_image)
-                self.assertEqual(one_metadata_value(document, "property", "og:image:width"), "1200")
-                self.assertEqual(one_metadata_value(document, "property", "og:image:height"), "630")
-                self.assertEqual(one_metadata_value(document, "property", "og:image:type"), "image/jpeg")
-                self.assertTrue(one_metadata_value(document, "property", "og:image:alt"))
-                self.assertEqual(one_metadata_value(document, "name", "twitter:card"), "summary_large_image")
-                self.assertEqual(one_metadata_value(document, "name", "twitter:title"), title)
-                self.assertEqual(one_metadata_value(document, "name", "twitter:description"), description)
-                self.assertEqual(one_metadata_value(document, "name", "twitter:image"), share_image)
-                self.assertTrue(one_metadata_value(document, "name", "twitter:image:alt"))
-                self.assertNotIn(title, titles, "Page title must be unique")
-                self.assertNotIn(description, descriptions, "Page description must be unique")
+                title = self.only(page.title)
+                description = self.only(page.meta["description"])
+                self.assertTrue(title and description)
+                self.assertNotIn(title, titles)
+                self.assertNotIn(description, descriptions)
                 titles.add(title)
                 descriptions.add(description)
+                self.assertEqual(self.only(page.links["canonical"])["href"], PUBLIC + route)
+                self.assertTrue(self.only(page.h1))
+                for value in page.meta["robots"] + page.meta["googlebot"]:
+                    self.assertFalse({"noindex", "none"} & set(value.lower().replace(",", " ").split()))
 
-    def test_share_image_is_accessible_and_1200_by_630(self) -> None:
-        path = self.root / "images" / "sector-zero-share.jpg"
-        self.assertTrue(path.is_file(), "Missing public share image")
-        self.assertEqual(jpeg_size(path), (1200, 630))
-
-    def test_exported_images_are_reachable_and_have_meaningful_alternatives(self) -> None:
-        for route in self.routes:
+    def test_social_cards_match_the_page_and_image(self):
+        self.assertEqual(jpeg_size(self.root / "images/sector-zero-share.jpg"), (1200, 630))
+        for route, page in self.pages.items():
             with self.subTest(route=route):
-                for image in self.document(route).images:
-                    source = image.get("src", "")
-                    self.assertTrue(source, "Image has no source")
-                    parsed = urlparse(source)
-                    if parsed.netloc == "colorpulse6.github.io":
-                        self.assertTrue(parsed.path.startswith(f"{PRODUCTION_MOUNT}/"), source)
-                        asset = self.root / parsed.path.removeprefix(f"{PRODUCTION_MOUNT}/")
-                    elif parsed.path.startswith(f"{PRODUCTION_MOUNT}/"):
-                        asset = self.root / parsed.path.removeprefix(f"{PRODUCTION_MOUNT}/")
-                    elif not parsed.scheme:
-                        asset = self.root / source.lstrip("/")
-                    else:
-                        continue
-                    self.assertTrue(asset.is_file(), f"Missing exported image asset: {source}")
-                    if image.get("alt", "") == "":
-                        self.assertEqual(image.get("aria-hidden"), "true", f"Decorative image needs aria-hidden=true: {source}")
+                title, description = self.only(page.title), self.only(page.meta["description"])
+                expected = {
+                    "og:url": PUBLIC + route, "og:site_name": "Sector Zero", "og:locale": "en_US",
+                    "og:type": "article" if route in self.articles else "website",
+                    "og:title": title, "og:description": description, "og:image": self.share_url,
+                    "og:image:type": "image/jpeg", "og:image:width": "1200", "og:image:height": "630",
+                    "twitter:card": "summary_large_image", "twitter:title": title,
+                    "twitter:description": description, "twitter:image": self.share_url,
+                }
+                for key, value in expected.items():
+                    self.assertEqual(self.only(page.meta[key]), value, key)
+                alt = self.only(page.meta["og:image:alt"])
+                self.assertTrue(alt.strip())
+                self.assertEqual(self.only(page.meta["twitter:image:alt"]), alt)
 
-    def test_home_schema_distinguishes_marketing_page_from_playable_game(self) -> None:
-        import json
+    def target(self, route, href):
+        """Resolve a URL exactly as a request under the preview's mount would."""
+        self.assertTrue(href)
+        url = urljoin(f"{LOCAL}{self.mount}/{route}", href)
+        target = urlsplit(url)
+        if url.startswith(PUBLIC):
+            relative = target.path.removeprefix(urlsplit(PUBLIC).path)
+        elif target.netloc == urlsplit(LOCAL).netloc:
+            self.assertTrue(target.path.startswith(self.mount + "/"), f"{href} escapes {self.mount}/ on {route}")
+            relative = target.path.removeprefix(self.mount + "/")
+        else:
+            return None
+        return unquote(relative), unquote(target.fragment)
 
-        schema_values = [json.loads(value) for value in self.document("").json_ld]
-        game = next((value for value in schema_values if value.get("@type") == "VideoGame"), None)
-        self.assertIsNotNone(game, "Missing VideoGame JSON-LD")
-        self.assertEqual(game["url"], f"{PRODUCTION_ORIGIN}{PRODUCTION_MOUNT}/")
-        self.assertEqual(game["mainEntityOfPage"], f"{PRODUCTION_ORIGIN}{PRODUCTION_MOUNT}/")
-        self.assertNotEqual(game["url"], GAME_URL)
-        play_action = game.get("potentialAction", {})
-        self.assertEqual(play_action.get("@type"), "PlayAction")
-        self.assertEqual(play_action.get("target"), GAME_URL)
+    def test_internal_links_reach_every_page_and_images_load(self):
+        reachable, pending = {""}, [""]
+        while pending:
+            route = pending.pop()
+            page = self.pages[route]
+            for href in page.anchors:
+                target = self.target(route, href)
+                if target is None:
+                    continue
+                destination, fragment = target
+                if destination in self.pages:
+                    if fragment:
+                        self.assertIn(fragment, self.pages[destination].ids, href)
+                    if destination not in reachable:
+                        reachable.add(destination)
+                        pending.append(destination)
+                else:
+                    self.assertIn(destination, self.files, f"{route} links to {href}")
+            for image in page.images:
+                self.assertIn("alt", image)
+                if not image["alt"].strip():
+                    self.assertEqual(image.get("aria-hidden"), "true", image["src"])
+                target = self.target(route, image["src"])
+                self.assertIsNotNone(target, image["src"])
+                self.assertIn(target[0], self.files, image["src"])
+        self.assertEqual(reachable, self.pages.keys())
+
+    def test_game_schema_and_play_link_point_to_their_own_destinations(self):
+        home = self.pages[""]
+        game = self.only([node for node in map(json.loads, home.schemas) if node.get("@type") == "VideoGame"])
+        self.assertEqual(game["url"], PUBLIC)
+        self.assertEqual(game["mainEntityOfPage"], PUBLIC)
+        self.assertEqual(game["author"]["@id"], "https://nichalasbarnes.com/#person")
+        self.assertEqual(game["potentialAction"]["@type"], "PlayAction")
+        self.assertEqual(game["potentialAction"]["target"], GAME)
+        self.assertIn(GAME, home.anchors)
+
+    def test_article_schema_matches_the_visible_article(self):
+        for route in self.articles:
+            with self.subTest(route=route):
+                page = self.pages[route]
+                post = self.only([n for n in map(json.loads, page.schemas) if n.get("@type") == "BlogPosting"])
+                self.assertEqual(post["headline"], self.only(page.h1))
+                self.assertEqual(post["url"], PUBLIC + route)
+                self.assertEqual(post["description"], self.only(page.meta["description"]))
+                self.assertEqual(post["datePublished"], self.only(page.dates))
+                self.assertEqual(post["datePublished"], self.only(page.meta["article:published_time"]))
+                self.assertTrue(post["image"].startswith(PUBLIC))
+                self.assertIn(post["image"].removeprefix(PUBLIC), self.files)
+
+    def test_feed_matches_the_news_archive_and_is_discoverable(self):
+        feed_url = PUBLIC + "news/feed.xml"
+        channel = ElementTree.parse(self.root / "news/feed.xml").find("channel")
+        self.assertEqual(channel.findtext("link"), PUBLIC + "news/")
+        self.assertEqual(channel.find("{http://www.w3.org/2005/Atom}link").get("href"), feed_url)
+        for page in self.pages.values():
+            rss = [link for link in page.links["alternate"] if link.get("type") == "application/rss+xml"]
+            self.assertEqual(self.only(rss)["href"], feed_url)
+        urls, dates = [], []
+        for item in channel.findall("item"):
+            url = item.findtext("link")
+            self.assertTrue(url.startswith(PUBLIC))
+            route = url.removeprefix(PUBLIC)
+            self.assertIn(route, self.articles)
+            page = self.pages[route]
+            self.assertEqual(url, item.findtext("guid"))
+            self.assertEqual(item.findtext("title"), self.only(page.h1))
+            self.assertEqual(item.findtext("description"), self.only(page.meta["description"]))
+            published = parsedate_to_datetime(item.findtext("pubDate"))
+            self.assertEqual(published.date(), date.fromisoformat(self.only(page.dates)))
+            urls.append(url)
+            dates.append(published)
+        self.assertCountEqual(urls, [PUBLIC + route for route in self.articles])
+        self.assertEqual(dates, sorted(dates, reverse=True))
+
+    def test_error_document_is_excluded_from_indexing(self):
+        page = Page(self.root / "404.html")
+        self.assertIn("noindex", page.meta["robots"])
+        self.assertFalse(page.links["canonical"])
 
 
 if __name__ == "__main__":
