@@ -21,12 +21,12 @@ Static companion website for the Sector Zero game. Deployed to GitHub Pages at:
 ## Directory Structure
 
 ```
-web/
+site/
 ├── app/                     # Next.js App Router pages
 │   ├── about/               # About the game
-│   ├── coming-soon/         # Upcoming features page
+│   ├── coming-soon/         # Ashfall colony overview and future plans
 │   ├── news/                # News index + [slug] dynamic route
-│   ├── superpowers/         # Superpowers/modes listing page
+│   ├── guides/ashfall/      # First-colony guide for browser players
 │   ├── globals.css          # Global styles + @theme tokens
 │   ├── layout.tsx           # Root layout (Nav, Footer)
 │   └── page.tsx             # Homepage (hero, modes, news preview)
@@ -70,22 +70,23 @@ web/
    date: 2026-04-07
    tag: NEW MODE
    summary: "One-sentence summary shown on the news index."
-   heroImage: /images/modes/your-image.png
+   heroImage: /images/modes/your-image.webp
+   heroAlt: "Describe what the player can see in this capture."
    ---
 
    Post body here. Use MDX components as needed.
 
-   <GameImage src="/images/modes/your-image.png" caption="Caption text" />
+   <GameImage src="/images/modes/your-image.webp" caption="Caption text" alt="Visual description" />
    ```
 
 2. Add hero image to `public/images/modes/` (or the appropriate subdirectory under `public/images/`).
 
 3. Use MDX components in the post body:
-   - `<GameImage src="..." caption="..." />` — captioned screenshot
+   - `<GameImage src="..." caption="..." alt="..." />` — captioned screenshot
    - `<ModeTag label="NEW MODE" />` — colored tag pill
    - `<Callout>Important note here.</Callout>` — highlighted callout box
 
-4. Run `yarn build` and verify the post renders at `/news/your-post-slug`.
+4. Run the export checks below. The post contributes its title, summary, publication date and screenshot to the page, sitemap and news feed.
 
 ## Styling Conventions
 
@@ -136,11 +137,24 @@ yarn build      # Production build (static export)
 yarn lint       # Run ESLint
 ```
 
-## Deployment
+## Verify the public export
 
-Deployment is automatic via GitHub Actions. Pushing to `main` with changes under `sites/**` triggers a build and deploys to the `gh-pages` branch.
+From `site/`, use the Pages mount when building a release candidate.
 
-The static export is configured in `next.config.ts` with `output: 'export'` and `basePath: '/sector-zero/site'`.
+```sh
+NEXT_PUBLIC_BASE_PATH=/sector-zero/site yarn build
+SITE_EXPORT_MOUNT=/sector-zero/site yarn test:seo
+```
+
+The test uses Python 3.9+ and reads the built `out/` directory. A plain `yarn build` creates a root-mounted preview. Its metadata still names the public URLs. Run the same checks with `SITE_EXPORT_MOUNT="" yarn test:seo` for that build.
+
+News posts in `content/posts/` generate article pages, news cards, sitemap entries and the RSS feed at `/news/feed.xml`. When adding a standalone page, give it route metadata and a link from an existing page, then include its path in `app/sitemap.ts`. `lib/siteUrls.ts` defines the public marketing and play destinations. The 1200 × 630 JPEG in `public/images/sector-zero-share.jpg` supplies the share card.
+
+## Hosting
+
+GitHub Actions builds the game and the site separately. The Pages workflow takes the game export for `/sector-zero/` and the marketing export for `/sector-zero/site/`. A local export can verify page files, links and metadata. Publishing requires a separate release action.
+
+The project's `robots.txt` and footer both link to the marketing sitemap. Host-wide crawl policy is served from `https://colorpulse6.github.io/robots.txt`. If the host owner wants automatic sitemap discovery there, they can add the absolute marketing sitemap URL. [Google's robots.txt location rules](https://developers.google.com/crawling/docs/robots-txt/robots-txt-spec#file-location)
 
 ## Future Features
 

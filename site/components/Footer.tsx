@@ -35,7 +35,7 @@ export default function Footer() {
           >
             <img
               src={withBasePath("/nb-mark.png")}
-              alt=""
+              alt="Nic Barnes monogram"
               aria-hidden="true"
               width={24}
               height={24}

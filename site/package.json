@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build",
+    "test:seo": "python3 -B tests/test_seo_export.py",
     "start": "next start",
     "lint": "next lint"
   },
