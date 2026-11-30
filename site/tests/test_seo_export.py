@@ -2,6 +2,7 @@
 
 import json
 import os
+import struct
 import unittest
 from collections import defaultdict
 from datetime import date
@@ -146,13 +147,22 @@ class StaticExportTests(unittest.TestCase):
         for route, page in self.pages.items():
             with self.subTest(route=route):
                 title, description = self.only(page.title), self.only(page.meta["description"])
+                url, mime = self.share_url, "image/jpeg"
+                card = route + "share.png"
+                if route in self.articles and card in self.files:
+                    url, mime = PUBLIC + card, "image/png"
+                    with (self.root / card).open("rb") as handle:
+                        header = handle.read(24)
+                    self.assertEqual(header[:8], b"\x89PNG\r\n\x1a\n")
+                    self.assertEqual(header[12:16], b"IHDR")
+                    self.assertEqual(struct.unpack(">II", header[16:24]), (1200, 630))
                 expected = {
                     "og:url": PUBLIC + route, "og:site_name": "Sector Zero", "og:locale": "en_US",
                     "og:type": "article" if route in self.articles else "website",
-                    "og:title": title, "og:description": description, "og:image": self.share_url,
-                    "og:image:type": "image/jpeg", "og:image:width": "1200", "og:image:height": "630",
+                    "og:title": title, "og:description": description, "og:image": url,
+                    "og:image:type": mime, "og:image:width": "1200", "og:image:height": "630",
                     "twitter:card": "summary_large_image", "twitter:title": title,
-                    "twitter:description": description, "twitter:image": self.share_url,
+                    "twitter:description": description, "twitter:image": url,
                 }
                 for key, value in expected.items():
                     self.assertEqual(self.only(page.meta[key]), value, key)

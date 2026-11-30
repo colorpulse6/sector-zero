@@ -71,6 +71,7 @@ site/
    tag: NEW MODE
    summary: "One-sentence summary shown on the news index."
    heroImage: /images/modes/your-image.webp
+   shareCapture: /images/modes/your-image.png
    heroWidth: 470
    heroHeight: 771
    heroAlt: "Describe what the player can see in this capture."
@@ -87,6 +88,8 @@ site/
    - `<GameImage src="..." caption="..." alt="..." />` — captioned screenshot
    - `<ModeTag label="NEW MODE" />` — colored tag pill
    - `<Callout>Important note here.</Callout>` — highlighted callout box
+
+   The optional `shareCapture` is an original PNG or JPEG under `public/images/`. The export combines the capture with the post headline for link previews. A post without this field uses the branded site card.
 
    Write internal Markdown links as site paths such as `/guides/ashfall/`. Use the full public game URL for play links.
 

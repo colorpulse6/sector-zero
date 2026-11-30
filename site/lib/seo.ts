@@ -11,6 +11,7 @@ type PageMetadataOptions = {
   path?: string;
   type?: "website" | "article";
   publishedTime?: string;
+  shareImage?: { url: string; alt: string; type: "image/png" | "image/jpeg" };
 };
 
 export function pageMetadata({
@@ -19,6 +20,7 @@ export function pageMetadata({
   path = "/",
   type = "website",
   publishedTime,
+  shareImage = { url: SHARE_IMAGE_URL, alt: SHARE_IMAGE_ALT, type: "image/jpeg" },
 }: PageMetadataOptions): Metadata {
   const canonical = siteUrl(path);
   const fullTitle = `${title} | Sector Zero`;
@@ -39,11 +41,9 @@ export function pageMetadata({
       locale: "en_US",
       images: [
         {
-          url: SHARE_IMAGE_URL,
+          ...shareImage,
           width: 1200,
           height: 630,
-          type: "image/jpeg",
-          alt: SHARE_IMAGE_ALT,
         },
       ],
       ...(publishedTime ? { publishedTime } : {}),
@@ -54,8 +54,8 @@ export function pageMetadata({
       description,
       images: [
         {
-          url: SHARE_IMAGE_URL,
-          alt: SHARE_IMAGE_ALT,
+          url: shareImage.url,
+          alt: shareImage.alt,
         },
       ],
     },

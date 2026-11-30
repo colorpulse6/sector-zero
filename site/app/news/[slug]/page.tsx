@@ -6,6 +6,7 @@ import { getPostBySlug, getAllSlugs } from "@/lib/posts";
 import { mdxComponents } from "@/components/mdx-components";
 import { withBasePath } from "@/lib/basePath";
 import { pageMetadata } from "@/lib/seo";
+import { siteUrl } from "@/lib/siteUrls";
 import { articleJsonLd, serializeJsonLd } from "@/lib/structuredData";
 
 export function generateStaticParams() {
@@ -24,10 +25,16 @@ export async function generateMetadata({ params }: PostPageProps) {
     return {};
   }
 
+  const path = `/news/${post.slug}/`;
   return pageMetadata({
     title: post.title,
     description: post.summary,
-    path: `/news/${post.slug}/`,
+    path,
+    shareImage: post.shareCapture ? {
+      url: siteUrl(path) + "share.png",
+      alt: `${post.title}. ${post.heroAlt}`,
+      type: "image/png",
+    } : undefined,
     type: "article",
     publishedTime: post.date,
   });
