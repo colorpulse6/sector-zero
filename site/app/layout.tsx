@@ -20,7 +20,6 @@ const orbitron = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
-  title: "Sector Zero",
   authors: [{ name: "Nic Barnes", url: "https://nichalasbarnes.com/" }],
   creator: "Nic Barnes",
 };

@@ -205,6 +205,8 @@ class StaticExportTests(unittest.TestCase):
         home = self.pages[""]
         game = self.only([node for node in map(json.loads, home.schemas) if node.get("@type") == "VideoGame"])
         self.assertEqual(game["url"], PUBLIC)
+        self.assertEqual(game["description"], self.only(home.meta["description"]))
+        self.assertEqual(game["image"], self.only(home.meta["og:image"]))
         self.assertEqual(game["mainEntityOfPage"], PUBLIC)
         self.assertEqual(game["author"]["@id"], "https://nichalasbarnes.com/#person")
         self.assertEqual(game["potentialAction"]["@type"], "PlayAction")
@@ -251,6 +253,7 @@ class StaticExportTests(unittest.TestCase):
 
     def test_error_document_is_excluded_from_indexing(self):
         page = Page(self.root / "404.html")
+        self.assertTrue(self.only(page.title))
         self.assertIn("noindex", page.meta["robots"])
         self.assertFalse(page.links["canonical"])
 

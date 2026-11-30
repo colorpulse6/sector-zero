@@ -6,6 +6,7 @@
 // engines with several near-duplicate entities instead of one.
 
 import type { PostFrontmatter } from "@/lib/posts";
+import { SHARE_IMAGE_URL } from "@/lib/seo";
 import { GAME_URL, MARKETING_SITE_URL, siteUrl } from "@/lib/siteUrls";
 
 export const CREATOR_ID = "https://nichalasbarnes.com/#person";
@@ -33,11 +34,12 @@ export const VIDEO_GAME_JSON_LD = {
     "@type": "PlayAction",
     target: GAME_URL,
   },
+  image: SHARE_IMAGE_URL,
   description:
-    "Explore a persistent frontier in your browser. Travel between worlds, develop colonies, and take on space combat, turret defense and first-person missions.",
+    "Fly from the Vanguard to Ashfall, walk the settlement and build a colony. Play Sector Zero in your browser, from space combat to first-person missions.",
   genre: ["Space adventure", "Space shooter"],
   gamePlatform: "Web browser",
-  applicationCategory: "Game",
+  applicationCategory: "GameApplication",
   operatingSystem: "Web",
   isAccessibleForFree: true,
   author: CREATOR,

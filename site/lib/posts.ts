@@ -11,6 +11,8 @@ export interface PostFrontmatter {
   tag: string;
   summary: string;
   heroImage: string;
+  heroWidth: number;
+  heroHeight: number;
   heroAlt: string;
 }
 
@@ -37,6 +39,8 @@ export function getAllPosts(): PostMeta[] {
       tag: frontmatter.tag as string,
       summary: frontmatter.summary as string,
       heroImage: frontmatter.heroImage as string,
+      heroWidth: frontmatter.heroWidth as number,
+      heroHeight: frontmatter.heroHeight as number,
       heroAlt: frontmatter.heroAlt as string,
       content,
     };

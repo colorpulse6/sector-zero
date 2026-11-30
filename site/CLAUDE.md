@@ -71,6 +71,8 @@ site/
    tag: NEW MODE
    summary: "One-sentence summary shown on the news index."
    heroImage: /images/modes/your-image.webp
+   heroWidth: 470
+   heroHeight: 771
    heroAlt: "Describe what the player can see in this capture."
    ---
 

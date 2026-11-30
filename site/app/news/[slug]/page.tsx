@@ -60,8 +60,8 @@ export default async function PostPage({ params }: PostPageProps) {
           <Image
             src={withBasePath(post.heroImage)}
             alt={post.heroAlt}
-            width={470}
-            height={805}
+            width={post.heroWidth}
+            height={post.heroHeight}
             priority
             sizes="(max-width: 600px) 90vw, 360px"
           />

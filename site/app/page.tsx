@@ -12,8 +12,7 @@ import { serializeJsonLd, VIDEO_GAME_JSON_LD } from "@/lib/structuredData";
 
 export const metadata = pageMetadata({
   title: "Browser Space Adventure",
-  description:
-    "Explore a persistent frontier in Sector Zero. Travel between worlds, build colonies, and face space combat and first-person missions in your browser.",
+  description: VIDEO_GAME_JSON_LD.description,
 });
 
 export default function Home() {
