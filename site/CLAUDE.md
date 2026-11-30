@@ -88,6 +88,8 @@ site/
    - `<ModeTag label="NEW MODE" />` — colored tag pill
    - `<Callout>Important note here.</Callout>` — highlighted callout box
 
+   Write internal Markdown links as site paths such as `/guides/ashfall/`. Use the full public game URL for play links.
+
 4. Run the export checks below. The post contributes its title, summary, publication date and screenshot to the page, sitemap and news feed.
 
 ## Styling Conventions
