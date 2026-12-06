@@ -6,6 +6,13 @@ import "./components/OpeningScreen.css";
 import "./components/colony/meta/RegionMapScreen.css";
 import "./components/galaxy/system/SystemAtlasScreen.css";
 import "./components/galaxy/GalaxyAtlasScreen.css";
+import {
+  DESCRIPTION,
+  SHARE_IMAGE,
+  SHARE_IMAGE_ALT,
+  SHARED_OPEN_GRAPH,
+  TITLE,
+} from "./seo";
 
 const spaceMono = Space_Mono({
   variable: "--font-space-mono",
@@ -21,8 +28,21 @@ const orbitron = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "Sector Zero",
-  description: "Space shooter — fight through 8 sectors to destroy The Hollow",
+  metadataBase: new URL("https://colorpulse6.github.io"),
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: SHARED_OPEN_GRAPH,
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+    images: [
+      {
+        url: SHARE_IMAGE,
+        alt: SHARE_IMAGE_ALT,
+      },
+    ],
+  },
 };
 
 export default function RootLayout({
